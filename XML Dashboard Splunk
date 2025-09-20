@@ -1,0 +1,100 @@
+<form version="1.1" theme="dark">
+  <label>SentinelID</label>
+  <fieldset submitButton="false" autoRun="false">
+    <input type="time">
+      <label>Time</label>
+      <default>
+        <earliest>0</earliest>
+        <latest></latest>
+      </default>
+    </input>
+    <input type="dropdown" token="decision" searchWhenChanged="true">
+      <label>Status</label>
+      <choice value="review">Review</choice>
+      <choice value="deny">Deny</choice>
+      <choice value="allow">Allow</choice>
+      <choice value="*">Todos</choice>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Paises mais acessados</title>
+      <chart>
+        <search>
+          <query>index=sentinelid decision=$decision$ 
+| rename data.location as location 
+| chart count by location
+| search location!=null</query>
+          <earliest>$earliest$</earliest>
+          <latest>$latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Ip's mais utilizados</title>
+      <table>
+        <search>
+          <query>index=sentinelid decision=$decision$
+|stats values(fingerprint) as fingerprint, values(decision) as decision count by ip
+| table ip, count
+| sort - count</query>
+          <earliest>$earliest$</earliest>
+          <latest>$latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </table>
+    </panel>
+    <panel>
+      <title>User Agent mais utilizados</title>
+      <table>
+        <search>
+          <query>index=sentinelid decision=$decision$
+| rename data.userAgent as userAgent 
+| stats values(fingerprint) as fingerprint, values(decision) as decision count by userAgent 
+| table userAgent, count 
+| sort - count</query>
+          <earliest>$earliest$</earliest>
+          <latest>$latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Decisão por status</title>
+      <chart>
+        <search>
+          <query>index=sentinelid decision=$decision$
+| timechart count(decision) by userId useother=f</query>
+          <earliest>$earliest$</earliest>
+          <latest>$latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Status de Captcha</title>
+      <chart>
+        <search>
+          <query>index=sentinelid "data.recaptcha.success"=* decision=$decision$
+| stats values(data.recaptcha.success) as captcha_status, values(decision) as decision count by  _time, userId
+| chart count by captcha_status</query>
+          <earliest>$earliest$</earliest>
+          <latest>$latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+</form>
